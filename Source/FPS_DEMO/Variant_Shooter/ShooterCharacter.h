@@ -8,6 +8,7 @@
 #include "ShooterCharacter.generated.h"
 
 class AShooterWeapon;
+class AShooterProjectile;
 class UInputAction;
 class UInputComponent;
 class UPawnNoiseEmitterComponent;
@@ -47,6 +48,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category ="Weapons")
 	FName ThirdPersonWeaponSocket = FName("HandGrip_R");
 
+	/** Weapon granted automatically when this character enters play */
+	UPROPERTY(EditDefaultsOnly, Category ="Weapons")
+	TSubclassOf<AShooterWeapon> StarterWeaponClass;
+
+	/** Shooter walk speed used by Lvl_Shooter player characters */
+	UPROPERTY(EditDefaultsOnly, Category="Movement", meta = (ClampMin = 0, Units = "cm/s"))
+	float ShooterWalkSpeed = 300.0f;
+
+	/** Shooter sprint speed used while Left Shift is held */
+	UPROPERTY(EditDefaultsOnly, Category="Movement", meta = (ClampMin = 0, Units = "cm/s"))
+	float ShooterSprintSpeed = 600.0f;
+
 	/** Max distance to use for aim traces */
 	UPROPERTY(EditAnywhere, Category ="Aim", meta = (ClampMin = 0, ClampMax = 100000, Units = "cm"))
 	float MaxAimDistance = 10000.0f;
@@ -57,6 +70,10 @@ protected:
 
 	/** Current HP remaining to this character */
 	float CurrentHP = 0.0f;
+
+	/** If true, this character ignores damage caused by shooter projectiles */
+	UPROPERTY(EditAnywhere, Category="Health")
+	bool bImmuneToBulletDamage = false;
 
 	/** Team ID for this character*/
 	UPROPERTY(EditAnywhere, Category="Team")
@@ -103,6 +120,9 @@ protected:
 
 	/** Gameplay cleanup */
 	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
+
+	/** Per-frame input fallback for sprint keys that may be consumed by Enhanced Input mappings */
+	virtual void Tick(float DeltaSeconds) override;
 
 	/** Set up input action bindings */
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
@@ -196,6 +216,12 @@ public:
 
 	/** Returns true if the character is dead */
 	bool IsDead() const;
+
+	/** Sets whether this character ignores shooter projectile damage */
+	void SetImmuneToBulletDamage(bool bImmune);
+
+	/** Returns true if this character ignores shooter projectile damage */
+	bool IsImmuneToBulletDamage() const;
 
 	/** Sets the team ID for this character */
 	void SetTeam(uint8 Team);

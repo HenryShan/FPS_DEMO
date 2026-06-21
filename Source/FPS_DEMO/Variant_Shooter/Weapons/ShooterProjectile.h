@@ -65,6 +65,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Projectile|Explosion", meta = (ClampMin = 0, ClampMax = 5000, Units = "cm"))
 	float ExplosionRadius = 500.0f;	
 
+	/** Velocity change applied to characters hit by non-explosive bullets */
+	UPROPERTY(EditAnywhere, Category="Projectile|Character Acceleration", meta = (ClampMin = 0, Units = "cm/s"))
+	float BulletCharacterAcceleration = 500.0f;
+
+	/** Velocity change applied to characters directly hit by explosive projectiles */
+	UPROPERTY(EditAnywhere, Category="Projectile|Character Acceleration", meta = (ClampMin = 0, Units = "cm/s"))
+	float GrenadeCharacterAcceleration = 1000.0f;
+
+	/** Velocity change applied to characters caught in an explosion */
+	UPROPERTY(EditAnywhere, Category="Projectile|Character Acceleration", meta = (ClampMin = 0, Units = "cm/s"))
+	float GrenadeExplosionCharacterAcceleration = 2200.0f;
+
 	/** If true, this projectile has already hit another surface */
 	bool bHit = false;
 
@@ -97,7 +109,13 @@ protected:
 	void ExplosionCheck(const FVector& ExplosionCenter);
 
 	/** Processes a projectile hit for the given actor */
-	void ProcessHit(AActor* HitActor, UPrimitiveComponent* HitComp, const FVector& HitLocation, const FVector& HitDirection);
+	void ProcessHit(AActor* HitActor, UPrimitiveComponent* HitComp, const FVector& HitLocation, const FVector& HitDirection, bool bExplosionHit = false);
+
+	/** Applies projectile damage to actors that opt in with a damageable static mesh component */
+	void ApplyStaticMeshDamage(AActor* HitActor);
+
+	/** Applies hit acceleration to characters */
+	void ApplyCharacterAcceleration(ACharacter* HitCharacter, const FVector& HitDirection, float AccelerationAmount) const;
 
 	/** Passes control to Blueprint to implement any effects on hit. */
 	UFUNCTION(BlueprintImplementableEvent, Category="Projectile", meta = (DisplayName = "On Projectile Hit"))
@@ -110,5 +128,8 @@ public:
 
 	/** Sets the noise tag to use when generating AI perception noise on impact */
 	void SetNoiseTag(const FName& Tag);
+
+	/** Sets the damage applied when this projectile hits a character */
+	void SetHitDamage(float Damage);
 
 };

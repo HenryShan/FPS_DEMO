@@ -8,6 +8,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "ShooterPlayerController.h"
+#include "ShooterNPC.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+
+AShooterGameMode::AShooterGameMode()
+{
+}
 
 void AShooterGameMode::BeginPlay()
 {
@@ -28,6 +35,8 @@ void AShooterGameMode::BeginPlay()
 			NewPlayer->SetTeam(1 - (i % 2));
 		}
 	}
+
+	SpawnTrainingTarget();
 }
 
 AActor* AShooterGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -81,6 +90,73 @@ void AShooterGameMode::IncrementTeamScore(uint8 TeamByte)
 
 bool AShooterGameMode::ShouldSpawnEnemyNPCs() const
 {
-	// only spawn enemy NPCs in single player mode
-	return NumberOfLocalPlayers < 2;
+	// Level-placed NPC spawners are disabled while the single passive training target is active.
+	return NumberOfLocalPlayers < 2 && !bSpawnTrainingTarget;
+}
+
+void AShooterGameMode::SpawnTrainingTarget()
+{
+	if (!bSpawnTrainingTarget || NumberOfLocalPlayers >= 2 || SpawnedTrainingTarget)
+	{
+		return;
+	}
+
+	TSubclassOf<AShooterNPC> TargetClass = TrainingTargetNPCClass;
+	if (!TargetClass)
+	{
+		TargetClass = LoadClass<AShooterNPC>(nullptr, TEXT("/Game/Variant_Shooter/Blueprints/AI/BP_ShooterNPC.BP_ShooterNPC_C"));
+	}
+
+	if (!TargetClass)
+	{
+		return;
+	}
+
+	AActor* ReferenceActor = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (!ReferenceActor)
+	{
+		ReferenceActor = ChoosePlayerStart(UGameplayStatics::GetPlayerController(GetWorld(), 0));
+	}
+
+	if (!ReferenceActor)
+	{
+		return;
+	}
+
+	const FVector ReferenceLocation = ReferenceActor->GetActorLocation();
+	const FVector SpawnLocation = ReferenceLocation + (ReferenceActor->GetActorForwardVector() * TrainingTargetDistance);
+	const FRotator SpawnRotation = (ReferenceLocation - SpawnLocation).Rotation();
+	const FTransform SpawnTransform(SpawnRotation, SpawnLocation);
+
+	AShooterNPC* TargetNPC = GetWorld()->SpawnActorDeferred<AShooterNPC>(
+		TargetClass,
+		SpawnTransform,
+		nullptr,
+		nullptr,
+		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+
+	if (!TargetNPC)
+	{
+		return;
+	}
+
+	TargetNPC->SetHealth(TrainingTargetHealth);
+	TargetNPC->SetTeam(TrainingTargetTeam);
+	TargetNPC->SetSpawnWeaponOnBeginPlay(false);
+	TargetNPC->FinishSpawning(SpawnTransform);
+
+	if (UCharacterMovementComponent* MovementComponent = TargetNPC->GetCharacterMovement())
+	{
+		MovementComponent->bRunPhysicsWithNoController = true;
+		MovementComponent->SetMovementMode(MOVE_Walking);
+		MovementComponent->StopMovementImmediately();
+	}
+
+	if (AController* TargetController = TargetNPC->GetController())
+	{
+		TargetController->UnPossess();
+		TargetController->Destroy();
+	}
+
+	SpawnedTrainingTarget = TargetNPC;
 }

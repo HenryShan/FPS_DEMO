@@ -179,6 +179,7 @@ void AShooterWeapon::FireProjectile(const FVector& TargetLocation)
 	// set the noise tag on the projectile
 	if (Projectile)
 	{
+		Projectile->SetHitDamage(ShotDamage);
 		Projectile->SetNoiseTag(NoiseOwnerTag);
 	}
 

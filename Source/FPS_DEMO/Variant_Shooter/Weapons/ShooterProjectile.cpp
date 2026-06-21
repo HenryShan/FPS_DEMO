@@ -2,8 +2,10 @@
 
 
 #include "ShooterProjectile.h"
+#include "ShooterDamageableStaticMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/DamageType.h"
@@ -70,6 +72,13 @@ void AShooterProjectile::NotifyHit(class UPrimitiveComponent* MyComp, AActor* Ot
 
 	if (bExplodeOnHit)
 	{
+		if (ACharacter* HitCharacter = Cast<ACharacter>(Other))
+		{
+			if (HitCharacter != GetOwner() || bDamageOwner)
+			{
+				ApplyCharacterAcceleration(HitCharacter, -Hit.ImpactNormal, GrenadeCharacterAcceleration);
+			}
+		}
 		
 		// apply explosion damage centered on the projectile
 		ExplosionCheck(GetActorLocation());
@@ -133,13 +142,13 @@ void AShooterProjectile::ExplosionCheck(const FVector& ExplosionCenter)
 			const FVector& ExplosionDir = CurrentOverlap.GetActor()->GetActorLocation() - GetActorLocation();
 
 			// push and/or damage the overlapped actor
-			ProcessHit(CurrentOverlap.GetActor(), CurrentOverlap.GetComponent(), GetActorLocation(), ExplosionDir.GetSafeNormal());
+			ProcessHit(CurrentOverlap.GetActor(), CurrentOverlap.GetComponent(), GetActorLocation(), ExplosionDir.GetSafeNormal(), true);
 		}
 			
 	}
 }
 
-void AShooterProjectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitComp, const FVector& HitLocation, const FVector& HitDirection)
+void AShooterProjectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitComp, const FVector& HitLocation, const FVector& HitDirection, bool bExplosionHit)
 {
 	// have we hit a character?
 	if (ACharacter* HitCharacter = Cast<ACharacter>(HitActor))
@@ -147,16 +156,61 @@ void AShooterProjectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitCo
 		// ignore the owner of this projectile
 		if (HitCharacter != GetOwner() || bDamageOwner)
 		{
+			const float CharacterAcceleration = bExplosionHit
+				? GrenadeExplosionCharacterAcceleration
+				: (bExplodeOnHit ? GrenadeCharacterAcceleration : BulletCharacterAcceleration);
+
+			ApplyCharacterAcceleration(HitCharacter, HitDirection, CharacterAcceleration);
+
 			// apply damage to the character
 			UGameplayStatics::ApplyDamage(HitCharacter, HitDamage, GetInstigator()->GetController(), this, HitDamageType);
 		}
 	}
+	else
+	{
+		ApplyStaticMeshDamage(HitActor);
+	}
 
 	// have we hit a physics object?
-	if (HitComp->IsSimulatingPhysics())
+	if (HitComp && HitComp->IsSimulatingPhysics())
 	{
 		// give some physics impulse to the object
 		HitComp->AddImpulseAtLocation(HitDirection * PhysicsForce, HitLocation);
+	}
+}
+
+void AShooterProjectile::ApplyStaticMeshDamage(AActor* HitActor)
+{
+	if (!HitActor)
+	{
+		return;
+	}
+
+	UShooterDamageableStaticMeshComponent* DamageableComponent = HitActor->FindComponentByClass<UShooterDamageableStaticMeshComponent>();
+	if (!DamageableComponent || !DamageableComponent->CanReceiveShootingDamage())
+	{
+		return;
+	}
+
+	DamageableComponent->ApplyShootingDamage(HitDamage, this);
+}
+
+void AShooterProjectile::ApplyCharacterAcceleration(ACharacter* HitCharacter, const FVector& HitDirection, float AccelerationAmount) const
+{
+	if (!HitCharacter || AccelerationAmount <= 0.0f)
+	{
+		return;
+	}
+
+	FVector LaunchDirection = HitDirection.GetSafeNormal();
+	if (LaunchDirection.IsNearlyZero())
+	{
+		LaunchDirection = (HitCharacter->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+	}
+
+	if (!LaunchDirection.IsNearlyZero())
+	{
+		HitCharacter->GetCharacterMovement()->AddImpulse(LaunchDirection * AccelerationAmount, true);
 	}
 }
 
@@ -169,4 +223,9 @@ void AShooterProjectile::OnDeferredDestruction()
 void AShooterProjectile::SetNoiseTag(const FName& Tag)
 {
 	NoiseTag = Tag;
+}
+
+void AShooterProjectile::SetHitDamage(float Damage)
+{
+	HitDamage = FMath::Max(0.0f, Damage);
 }

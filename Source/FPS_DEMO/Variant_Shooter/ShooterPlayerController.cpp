@@ -90,6 +90,10 @@ void AShooterPlayerController::OnPossess(APawn* InPawn)
 		// set the team
 		ShooterCharacter->SetTeam(TeamByte);
 
+		// any shooter character possessed by a player controller is the player pawn,
+		// even if the Blueprint defaults still use BP_ShooterCharacter.
+		ShooterCharacter->SetImmuneToBulletDamage(true);
+
 		// subscribe to the pawn's delegates
 		ShooterCharacter->OnBulletCountUpdated.AddDynamic(this, &AShooterPlayerController::OnBulletCountUpdated);
 		ShooterCharacter->OnDamaged.AddDynamic(this, &AShooterPlayerController::OnPawnDamaged);

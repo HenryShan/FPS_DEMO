@@ -16,6 +16,11 @@ void AShooterNPC::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (!bSpawnWeaponOnBeginPlay || !WeaponClass)
+	{
+		return;
+	}
+
 	// spawn the weapon
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.Owner = this;
@@ -144,7 +149,10 @@ void AShooterNPC::OnSemiWeaponRefire()
 	if (bIsShooting)
 	{
 		// fire the weapon
-		Weapon->StartFiring();
+		if (Weapon)
+		{
+			Weapon->StartFiring();
+		}
 	}
 }
 
@@ -194,6 +202,11 @@ void AShooterNPC::DeferredDestruction()
 
 void AShooterNPC::StartShooting(AActor* ActorToShoot)
 {
+	if (!Weapon)
+	{
+		return;
+	}
+
 	// save the aim target
 	CurrentAimTarget = ActorToShoot;
 
@@ -210,5 +223,23 @@ void AShooterNPC::StopShooting()
 	bIsShooting = false;
 
 	// signal the weapon
-	Weapon->StopFiring();
+	if (Weapon)
+	{
+		Weapon->StopFiring();
+	}
+}
+
+void AShooterNPC::SetHealth(float NewHealth)
+{
+	CurrentHP = FMath::Max(0.0f, NewHealth);
+}
+
+void AShooterNPC::SetTeam(uint8 Team)
+{
+	TeamByte = Team;
+}
+
+void AShooterNPC::SetSpawnWeaponOnBeginPlay(bool bInSpawnWeaponOnBeginPlay)
+{
+	bSpawnWeaponOnBeginPlay = bInSpawnWeaponOnBeginPlay;
 }

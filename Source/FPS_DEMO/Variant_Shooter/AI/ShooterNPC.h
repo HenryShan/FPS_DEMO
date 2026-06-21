@@ -46,7 +46,12 @@ protected:
 	FName DeathTag = FName("Dead");
 
 	/** Pointer to the equipped weapon */
+	UPROPERTY(Transient)
 	TObjectPtr<AShooterWeapon> Weapon;
+
+	/** If true, this NPC equips its configured weapon on BeginPlay */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon")
+	bool bSpawnWeaponOnBeginPlay = true;
 
 	/** Type of weapon to spawn for this character */
 	UPROPERTY(EditAnywhere, Category="Weapon")
@@ -154,4 +159,13 @@ public:
 
 	/** Signals this character to stop shooting */
 	void StopShooting();
+
+	/** Sets the NPC health before or during play */
+	void SetHealth(float NewHealth);
+
+	/** Sets the team ID for this NPC */
+	void SetTeam(uint8 Team);
+
+	/** Controls whether this NPC auto-equips its weapon when play begins */
+	void SetSpawnWeaponOnBeginPlay(bool bInSpawnWeaponOnBeginPlay);
 };

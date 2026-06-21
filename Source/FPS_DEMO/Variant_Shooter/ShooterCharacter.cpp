@@ -3,6 +3,7 @@
 
 #include "ShooterCharacter.h"
 #include "ShooterWeapon.h"
+#include "ShooterProjectile.h"
 #include "EnhancedInputComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/PawnNoiseEmitterComponent.h"
@@ -13,9 +14,13 @@
 #include "Camera/CameraComponent.h"
 #include "TimerManager.h"
 #include "ShooterGameMode.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 
 AShooterCharacter::AShooterCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
+
 	// create the noise emitter component
 	PawnNoiseEmitter = CreateDefaultSubobject<UPawnNoiseEmitterComponent>(TEXT("Pawn Noise Emitter"));
 
@@ -30,6 +35,19 @@ void AShooterCharacter::BeginPlay()
 	// reset HP to max
 	CurrentHP = MaxHP;
 
+	GetCharacterMovement()->MaxWalkSpeed = ShooterWalkSpeed;
+
+	TSubclassOf<AShooterWeapon> WeaponToGrant = StarterWeaponClass;
+	if (!WeaponToGrant)
+	{
+		WeaponToGrant = LoadClass<AShooterWeapon>(nullptr, TEXT("/Game/Variant_Shooter/Blueprints/Pickups/Weapons/BP_ShooterWeapon_Pistol.BP_ShooterWeapon_Pistol_C"));
+	}
+
+	if (WeaponToGrant)
+	{
+		AddWeaponClass(WeaponToGrant);
+	}
+
 	// update the HUD
 	OnDamaged.Broadcast(1.0f);
 }
@@ -40,6 +58,30 @@ void AShooterCharacter::EndPlay(EEndPlayReason::Type EndPlayReason)
 
 	// clear the respawn timer
 	GetWorld()->GetTimerManager().ClearTimer(RespawnTimer);
+}
+
+void AShooterCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!PlayerController || !PlayerController->IsLocalPlayerController() || IsDead())
+	{
+		return;
+	}
+
+	const bool bShiftHeld = PlayerController->IsInputKeyDown(EKeys::LeftShift);
+	if (bShiftHeld != bIsSprinting)
+	{
+		if (bShiftHeld)
+		{
+			DoStartSprint();
+		}
+		else
+		{
+			DoEndSprint();
+		}
+	}
 }
 
 void AShooterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -53,17 +95,17 @@ void AShooterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		// Firing
 		EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Started, this, &AShooterCharacter::DoStartFiring);
 		EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Completed, this, &AShooterCharacter::DoStopFiring);
-
-		// Switch weapon
-		EnhancedInputComponent->BindAction(SwitchWeaponAction, ETriggerEvent::Triggered, this, &AShooterCharacter::DoSwitchWeapon);
 	}
+
+	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AShooterCharacter::DoSwitchWeapon);
 
 }
 
 float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	// ignore if already dead
-	if (CurrentHP <= 0.0f)
+	const bool bShouldIgnoreBulletDamage = bImmuneToBulletDamage || GetClass()->GetName() == TEXT("BP_ShooterPlayerCharacter_C");
+	if (CurrentHP <= 0.0f || (bShouldIgnoreBulletDamage && Cast<AShooterProjectile>(DamageCauser)))
 	{
 		return 0.0f;
 	}
@@ -124,7 +166,8 @@ void AShooterCharacter::DoStartSprint()
 	// only route inputs if the character is not dead
 	if (!IsDead())
 	{
-		Super::DoStartSprint();
+		bIsSprinting = true;
+		GetCharacterMovement()->MaxWalkSpeed = ShooterSprintSpeed;
 	}
 }
 
@@ -133,7 +176,8 @@ void AShooterCharacter::DoEndSprint()
 	// only route inputs if the character is not dead
 	if (!IsDead())
 	{
-		Super::DoEndSprint();
+		bIsSprinting = false;
+		GetCharacterMovement()->MaxWalkSpeed = ShooterWalkSpeed;
 	}
 }
 
@@ -348,6 +392,16 @@ bool AShooterCharacter::IsDead() const
 {
 	// the character is dead if their current HP drops to zero
 	return CurrentHP <= 0.0f;
+}
+
+void AShooterCharacter::SetImmuneToBulletDamage(bool bImmune)
+{
+	bImmuneToBulletDamage = bImmune;
+}
+
+bool AShooterCharacter::IsImmuneToBulletDamage() const
+{
+	return bImmuneToBulletDamage;
 }
 
 void AShooterCharacter::SetTeam(uint8 Team)
