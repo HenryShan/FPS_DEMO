@@ -12,6 +12,7 @@ class AShooterProjectile;
 class UInputAction;
 class UInputComponent;
 class UPawnNoiseEmitterComponent;
+class UTextRenderComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FBulletCountUpdatedDelegate, int32, MagazineSize, int32, Bullets);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDamagedDelegate, float, LifePercent);
@@ -29,6 +30,10 @@ class FPS_DEMO_API AShooterCharacter : public AFPS_DEMOCharacter, public IShoote
 	/** AI Noise emitter component */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UPawnNoiseEmitterComponent* PawnNoiseEmitter;
+
+	/** Displays current HP above this character's head */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	UTextRenderComponent* HPTextComponent;
 
 protected:
 
@@ -202,8 +207,11 @@ protected:
 	/** Returns true if the character already owns a weapon of the given class */
 	AShooterWeapon* FindWeaponOfType(TSubclassOf<AShooterWeapon> WeaponClass) const;
 
+	/** Updates the world-space HP text over the character. */
+	void UpdateHPText();
+
 	/** Called when this character's HP is depleted */
-	void Die();
+	void Die(AController* KillerController);
 
 	/** Called to allow Blueprint code to react to this character's death */
 	UFUNCTION(BlueprintImplementableEvent, Category="Shooter", meta = (DisplayName = "On Death"))
@@ -223,6 +231,12 @@ public:
 	/** Returns true if this character ignores shooter projectile damage */
 	bool IsImmuneToBulletDamage() const;
 
+	/** Sets max HP and optionally refills current HP to the new value. */
+	void SetMaxHP(float NewMaxHP, bool bRefillCurrentHP = true);
+
 	/** Sets the team ID for this character */
 	void SetTeam(uint8 Team);
+
+	/** Returns the team ID for this character */
+	uint8 GetTeam() const;
 };

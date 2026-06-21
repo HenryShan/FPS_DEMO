@@ -10,10 +10,11 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "Camera/CameraComponent.h"
 #include "TimerManager.h"
-#include "ShooterGameMode.h"
+#include "ShooterPlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 
@@ -23,6 +24,15 @@ AShooterCharacter::AShooterCharacter()
 
 	// create the noise emitter component
 	PawnNoiseEmitter = CreateDefaultSubobject<UPawnNoiseEmitterComponent>(TEXT("Pawn Noise Emitter"));
+
+	HPTextComponent = CreateDefaultSubobject<UTextRenderComponent>(TEXT("HP Text"));
+	HPTextComponent->SetupAttachment(RootComponent);
+	HPTextComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+	HPTextComponent->SetHorizontalAlignment(EHTA_Center);
+	HPTextComponent->SetVerticalAlignment(EVRTA_TextCenter);
+	HPTextComponent->SetTextRenderColor(FColor::White);
+	HPTextComponent->SetWorldSize(28.0f);
+	HPTextComponent->SetText(FText::GetEmpty());
 
 	// configure movement
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 600.0f, 0.0f);
@@ -34,6 +44,7 @@ void AShooterCharacter::BeginPlay()
 
 	// reset HP to max
 	CurrentHP = MaxHP;
+	UpdateHPText();
 
 	GetCharacterMovement()->MaxWalkSpeed = ShooterWalkSpeed;
 
@@ -104,8 +115,7 @@ void AShooterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	// ignore if already dead
-	const bool bShouldIgnoreBulletDamage = bImmuneToBulletDamage || GetClass()->GetName() == TEXT("BP_ShooterPlayerCharacter_C");
-	if (CurrentHP <= 0.0f || (bShouldIgnoreBulletDamage && Cast<AShooterProjectile>(DamageCauser)))
+	if (CurrentHP <= 0.0f || (bImmuneToBulletDamage && Cast<AShooterProjectile>(DamageCauser)))
 	{
 		return 0.0f;
 	}
@@ -116,11 +126,12 @@ float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& Dam
 	// Have we depleted HP?
 	if (CurrentHP <= 0.0f)
 	{
-		Die();
+		Die(EventInstigator);
 	}
 
 	// update the HUD
 	OnDamaged.Broadcast(FMath::Max(0.0f, CurrentHP / MaxHP));
+	UpdateHPText();
 
 	return Damage;
 }
@@ -345,7 +356,21 @@ AShooterWeapon* AShooterCharacter::FindWeaponOfType(TSubclassOf<AShooterWeapon> 
 
 }
 
-void AShooterCharacter::Die()
+void AShooterCharacter::UpdateHPText()
+{
+	if (!HPTextComponent)
+	{
+		return;
+	}
+
+	const int32 DisplayHP = FMath::Max(0, FMath::CeilToInt(CurrentHP));
+	HPTextComponent->SetText(FText::Format(
+		NSLOCTEXT("Shooter", "CharacterHPFormat", "{0} HP"),
+		FText::AsNumber(DisplayHP)));
+	HPTextComponent->SetVisibility(DisplayHP > 0);
+}
+
+void AShooterCharacter::Die(AController* KillerController)
 {
 	// deactivate the weapon
 	if (IsValid(CurrentWeapon))
@@ -353,10 +378,12 @@ void AShooterCharacter::Die()
 		CurrentWeapon->DeactivateWeapon();
 	}
 
-	// increment the team score
-	if (AShooterGameMode* GM = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
+	if (AShooterPlayerController* KillerPlayerController = Cast<AShooterPlayerController>(KillerController))
 	{
-		GM->IncrementTeamScore(TeamByte);
+		if (KillerPlayerController != GetController())
+		{
+			KillerPlayerController->AddPlayerKillScore();
+		}
 	}
 
 	// grant the death tag to the character
@@ -374,6 +401,7 @@ void AShooterCharacter::Die()
 
 	// reset the bullet counter UI
 	OnBulletCountUpdated.Broadcast(0, 0);
+	UpdateHPText();
 
 	// call the BP handler
 	BP_OnDeath();
@@ -404,7 +432,24 @@ bool AShooterCharacter::IsImmuneToBulletDamage() const
 	return bImmuneToBulletDamage;
 }
 
+void AShooterCharacter::SetMaxHP(float NewMaxHP, bool bRefillCurrentHP)
+{
+	MaxHP = FMath::Max(1.0f, NewMaxHP);
+
+	if (bRefillCurrentHP)
+	{
+		CurrentHP = MaxHP;
+		OnDamaged.Broadcast(1.0f);
+		UpdateHPText();
+	}
+}
+
 void AShooterCharacter::SetTeam(uint8 Team)
 {
 	TeamByte = Team;
+}
+
+uint8 AShooterCharacter::GetTeam() const
+{
+	return TeamByte;
 }

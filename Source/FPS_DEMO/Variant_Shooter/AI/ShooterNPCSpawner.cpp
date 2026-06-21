@@ -34,7 +34,16 @@ AShooterNPCSpawner::AShooterNPCSpawner()
 void AShooterNPCSpawner::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	StartSpawning();
+}
+
+void AShooterNPCSpawner::StartSpawning()
+{
+	if (bHasStartedSpawning)
+	{
+		return;
+	}
+
 	// ignore if enemies are disabled at the GameMode level
 	if (AShooterGameMode* GM = Cast<AShooterGameMode>(UGameplayStatics::GetGameMode(GetWorld())))
 	{
@@ -47,6 +56,9 @@ void AShooterNPCSpawner::BeginPlay()
 	// ensure we don't spawn NPCs if our initial spawn count is zero
 	if (SpawnCount > 0)
 	{
+		bHasStartedSpawning = true;
+		ActiveSpawnCount = SpawnCount;
+
 		// schedule the first NPC spawn
 		GetWorld()->GetTimerManager().SetTimer(SpawnTimer, this, &AShooterNPCSpawner::SpawnNPC, InitialSpawnDelay);
 	}
@@ -62,6 +74,11 @@ void AShooterNPCSpawner::EndPlay(EEndPlayReason::Type EndPlayReason)
 
 void AShooterNPCSpawner::SpawnNPC()
 {
+	if (ActiveSpawnCount <= 0)
+	{
+		return;
+	}
+
 	// ensure the NPC class is valid
 	if (IsValid(NPCClass))
 	{
@@ -78,18 +95,18 @@ void AShooterNPCSpawner::SpawnNPC()
 			SpawnedNPC->OnPawnDeath.AddDynamic(this, &AShooterNPCSpawner::OnNPCDied);
 		}
 	}
+
+	if (ActiveSpawnCount > 1)
+	{
+		GetWorld()->GetTimerManager().SetTimer(SpawnTimer, this, &AShooterNPCSpawner::SpawnNPC, InitialSpawnDelay, false);
+	}
+
+	--ActiveSpawnCount;
 }
 
 void AShooterNPCSpawner::OnNPCDied()
 {
-	// decrease the spawn counter
-	--SpawnCount;
-
-	// is this the last NPC we should spawn?
-	if (SpawnCount <= 0)
-	{
-		return;
-	}
+	++ActiveSpawnCount;
 
 	// schedule the next NPC spawn
 	GetWorld()->GetTimerManager().SetTimer(SpawnTimer, this, &AShooterNPCSpawner::SpawnNPC, RespawnDelay);

@@ -8,13 +8,27 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "ShooterCharacter.h"
+#include "ShooterGameMode.h"
+#include "ShooterHitMarker.h"
+#include "ShooterWeapon.h"
 #include "ShooterBulletCounterUI.h"
 #include "FPS_DEMO.h"
 #include "Widgets/Input/SVirtualJoystick.h"
+#include "Engine/Engine.h"
+#include "TimerManager.h"
+#include "Widgets/SOverlay.h"
 
 void AShooterPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+void AShooterPlayerController::EndPlay(EEndPlayReason::Type EndPlayReason)
+{
+	HideHitMarker();
+	GetWorldTimerManager().ClearTimer(HitMarkerTimer);
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AShooterPlayerController::SetupInputComponent()
@@ -89,10 +103,8 @@ void AShooterPlayerController::OnPossess(APawn* InPawn)
 
 		// set the team
 		ShooterCharacter->SetTeam(TeamByte);
-
-		// any shooter character possessed by a player controller is the player pawn,
-		// even if the Blueprint defaults still use BP_ShooterCharacter.
-		ShooterCharacter->SetImmuneToBulletDamage(true);
+		ShooterCharacter->SetImmuneToBulletDamage(false);
+		ShooterCharacter->SetMaxHP(PlayerMaxHP, true);
 
 		// subscribe to the pawn's delegates
 		ShooterCharacter->OnBulletCountUpdated.AddDynamic(this, &AShooterPlayerController::OnBulletCountUpdated);
@@ -151,6 +163,44 @@ void AShooterPlayerController::OnPawnDamaged(float LifePercent)
 	}
 }
 
+void AShooterPlayerController::HideHitMarker()
+{
+	if (GEngine && GEngine->GameViewport && HitMarkerWidget.IsValid())
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(HitMarkerWidget.ToSharedRef());
+	}
+
+	HitMarkerWidget.Reset();
+	HitMarkerContent.Reset();
+}
+
+void AShooterPlayerController::TryGrantGrenadeLauncherReward()
+{
+	if (GrenadeLauncherScoreCost <= 0 || RewardScore < GrenadeLauncherScoreCost)
+	{
+		return;
+	}
+
+	TSubclassOf<AShooterWeapon> WeaponToGrant = GrenadeLauncherWeaponClass;
+	if (!WeaponToGrant)
+	{
+		WeaponToGrant = LoadClass<AShooterWeapon>(nullptr, TEXT("/Game/Variant_Shooter/Blueprints/Pickups/Weapons/BP_ShooterWeapon_GrenadeLauncher.BP_ShooterWeapon_GrenadeLauncher_C"));
+	}
+
+	while (RewardScore >= GrenadeLauncherScoreCost)
+	{
+		RewardScore -= GrenadeLauncherScoreCost;
+
+		if (AShooterCharacter* ShooterCharacter = Cast<AShooterCharacter>(GetPawn()))
+		{
+			if (WeaponToGrant)
+			{
+				ShooterCharacter->AddWeaponClass(WeaponToGrant);
+			}
+		}
+	}
+}
+
 bool AShooterPlayerController::ShouldUseTouchControls() const
 {
 	// are we on a mobile platform? Should we force touch?
@@ -166,4 +216,71 @@ void AShooterPlayerController::SetTeam(uint8 Team)
 	{
 		ShooterCharacter->SetTeam(Team);
 	}
+}
+
+void AShooterPlayerController::AddNPCKillScore()
+{
+	RewardScore += NPCKillScore;
+
+	if (AShooterGameMode* ShooterGameMode = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
+	{
+		ShooterGameMode->AddTeamScore(TeamByte, NPCKillScore);
+	}
+
+	TryGrantGrenadeLauncherReward();
+}
+
+void AShooterPlayerController::AddPlayerKillScore()
+{
+	RewardScore += PlayerKillScore;
+
+	if (AShooterGameMode* ShooterGameMode = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
+	{
+		ShooterGameMode->AddTeamScore(TeamByte, PlayerKillScore);
+	}
+
+	TryGrantGrenadeLauncherReward();
+}
+
+void AShooterPlayerController::ClientShowGoalWinner_Implementation(uint8 WinningTeam, const FText& WinnerText)
+{
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			8.0f,
+			FColor::Green,
+			WinnerText.ToString());
+	}
+}
+
+void AShooterPlayerController::ClientShowHitMarker_Implementation()
+{
+	if (!IsLocalPlayerController() || !GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+
+	if (!HitMarkerWidget.IsValid())
+	{
+		HitMarkerContent = SNew(SShooterHitMarker);
+		HitMarkerWidget =
+			SNew(SOverlay)
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				HitMarkerContent.ToSharedRef()
+			];
+
+		GEngine->GameViewport->AddViewportWidgetContent(HitMarkerWidget.ToSharedRef(), 90);
+	}
+
+	GetWorldTimerManager().ClearTimer(HitMarkerTimer);
+	GetWorldTimerManager().SetTimer(
+		HitMarkerTimer,
+		this,
+		&AShooterPlayerController::HideHitMarker,
+		HitMarkerDuration,
+		false);
 }

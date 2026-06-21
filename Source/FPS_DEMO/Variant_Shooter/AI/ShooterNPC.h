@@ -10,6 +10,7 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FPawnDeathDelegate);
 
 class AShooterWeapon;
+class UTextRenderComponent;
 
 /**
  *  A simple AI-controlled shooter game NPC
@@ -23,9 +24,16 @@ class FPS_DEMO_API AShooterNPC : public AFPS_DEMOCharacter, public IShooterWeapo
 
 public:
 
+	/** Constructor */
+	AShooterNPC();
+
 	/** Current HP for this character. It dies if it reaches zero through damage */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Damage")
 	float CurrentHP = 100.0f;
+
+	/** Displays current HP above this NPC's head */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	UTextRenderComponent* HPTextComponent;
 
 protected:
 
@@ -147,10 +155,13 @@ public:
 protected:
 
 	/** Called when HP is depleted and the character should die */
-	void Die();
+	void Die(AController* KillerController);
 
 	/** Called after death to destroy the actor */
 	void DeferredDestruction();
+
+	/** Updates the world-space HP text over the NPC. */
+	void UpdateHPText();
 
 public:
 

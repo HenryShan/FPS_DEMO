@@ -41,10 +41,16 @@ protected:
 
 	/** Time to wait before spawning the next NPC after the current one dies */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="NPC Spawner", meta = (ClampMin = 0, ClampMax = 10))
-	float RespawnDelay = 5.0f;
+	float RespawnDelay = 10.0f;
+
+	/** Number of NPCs currently alive or scheduled by this spawner */
+	int32 ActiveSpawnCount = 0;
 
 	/** Timer to spawn NPCs after a delay */
 	FTimerHandle SpawnTimer;
+
+	/** True once this spawner has scheduled or performed its initial spawn. */
+	bool bHasStartedSpawning = false;
 
 public:	
 	
@@ -58,6 +64,9 @@ public:
 
 	/** Cleanup */
 	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
+
+	/** Starts this spawner after the shooter game mode has selected a mode. */
+	void StartSpawning();
 
 protected:
 

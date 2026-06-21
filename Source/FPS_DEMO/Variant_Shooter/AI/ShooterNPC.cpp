@@ -7,14 +7,28 @@
 #include "Camera/CameraComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Engine/World.h"
-#include "ShooterGameMode.h"
+#include "ShooterPlayerController.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "TimerManager.h"
+
+AShooterNPC::AShooterNPC()
+{
+	HPTextComponent = CreateDefaultSubobject<UTextRenderComponent>(TEXT("HP Text"));
+	HPTextComponent->SetupAttachment(RootComponent);
+	HPTextComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+	HPTextComponent->SetHorizontalAlignment(EHTA_Center);
+	HPTextComponent->SetVerticalAlignment(EVRTA_TextCenter);
+	HPTextComponent->SetTextRenderColor(FColor::White);
+	HPTextComponent->SetWorldSize(28.0f);
+	HPTextComponent->SetText(FText::GetEmpty());
+}
 
 void AShooterNPC::BeginPlay()
 {
 	Super::BeginPlay();
+	UpdateHPText();
 
 	if (!bSpawnWeaponOnBeginPlay || !WeaponClass)
 	{
@@ -48,11 +62,12 @@ float AShooterNPC::TakeDamage(float Damage, struct FDamageEvent const& DamageEve
 
 	// Reduce HP
 	CurrentHP -= Damage;
+	UpdateHPText();
 
 	// Have we depleted HP?
 	if (CurrentHP <= 0.0f)
 	{
-		Die();
+		Die(EventInstigator);
 	}
 
 	return Damage;
@@ -156,7 +171,7 @@ void AShooterNPC::OnSemiWeaponRefire()
 	}
 }
 
-void AShooterNPC::Die()
+void AShooterNPC::Die(AController* KillerController)
 {
 	// ignore if already dead
 	if (bIsDead)
@@ -166,6 +181,7 @@ void AShooterNPC::Die()
 
 	// raise the dead flag
 	bIsDead = true;
+	UpdateHPText();
 
 	// grant the death tag to the character
 	Tags.Add(DeathTag);
@@ -173,10 +189,9 @@ void AShooterNPC::Die()
 	// call the delegate
 	OnPawnDeath.Broadcast();
 
-	// increment the team score
-	if (AShooterGameMode* GM = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
+	if (AShooterPlayerController* KillerPlayerController = Cast<AShooterPlayerController>(KillerController))
 	{
-		GM->IncrementTeamScore(TeamByte);
+		KillerPlayerController->AddNPCKillScore();
 	}
 
 	// disable capsule collision
@@ -232,6 +247,7 @@ void AShooterNPC::StopShooting()
 void AShooterNPC::SetHealth(float NewHealth)
 {
 	CurrentHP = FMath::Max(0.0f, NewHealth);
+	UpdateHPText();
 }
 
 void AShooterNPC::SetTeam(uint8 Team)
@@ -242,4 +258,18 @@ void AShooterNPC::SetTeam(uint8 Team)
 void AShooterNPC::SetSpawnWeaponOnBeginPlay(bool bInSpawnWeaponOnBeginPlay)
 {
 	bSpawnWeaponOnBeginPlay = bInSpawnWeaponOnBeginPlay;
+}
+
+void AShooterNPC::UpdateHPText()
+{
+	if (!HPTextComponent)
+	{
+		return;
+	}
+
+	const int32 DisplayHP = FMath::Max(0, FMath::CeilToInt(CurrentHP));
+	HPTextComponent->SetText(FText::Format(
+		NSLOCTEXT("Shooter", "NPCHPFormat", "{0} HP"),
+		FText::AsNumber(DisplayHP)));
+	HPTextComponent->SetVisibility(DisplayHP > 0 && !bIsDead);
 }

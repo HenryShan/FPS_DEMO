@@ -8,7 +8,9 @@
 
 class UInputMappingContext;
 class AShooterCharacter;
+class AShooterWeapon;
 class UShooterBulletCounterUI;
+class SShooterHitMarker;
 
 /**
  *  Simple PlayerController for a first person shooter game
@@ -65,10 +67,50 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Shooter|Team")
 	TArray<FName> TeamTags;
 
+	/** Score earned toward the next grenade launcher reward */
+	UPROPERTY(VisibleAnywhere, Category="Shooter|Score")
+	int32 RewardScore = 0;
+
+	/** Score needed to receive a grenade launcher */
+	UPROPERTY(EditAnywhere, Category="Shooter|Score", meta = (ClampMin = 1))
+	int32 GrenadeLauncherScoreCost = 100;
+
+	/** Score awarded to a player when they kill an NPC */
+	UPROPERTY(EditAnywhere, Category="Shooter|Score", meta = (ClampMin = 0))
+	int32 NPCKillScore = 10;
+
+	/** Score awarded to a player when they kill another human player */
+	UPROPERTY(EditAnywhere, Category="Shooter|Score", meta = (ClampMin = 0))
+	int32 PlayerKillScore = 25;
+
+	/** Weapon class granted whenever RewardScore reaches GrenadeLauncherScoreCost */
+	UPROPERTY(EditAnywhere, Category="Shooter|Reward")
+	TSubclassOf<AShooterWeapon> GrenadeLauncherWeaponClass;
+
+	/** Max HP assigned to human player characters whenever they are possessed. */
+	UPROPERTY(EditAnywhere, Category="Shooter|Player", meta = (ClampMin = 1))
+	float PlayerMaxHP = 500.0f;
+
+	/** Duration to display the center hit marker after damaging a target */
+	UPROPERTY(EditAnywhere, Category="Shooter|UI", meta = (ClampMin = 0.01, Units = "s"))
+	float HitMarkerDuration = 0.18f;
+
+	/** Full-screen slot widget that owns the hit marker while visible */
+	TSharedPtr<SWidget> HitMarkerWidget;
+
+	/** Strong reference to the hit marker content while visible */
+	TSharedPtr<SShooterHitMarker> HitMarkerContent;
+
+	/** Timer used to hide the hit marker */
+	FTimerHandle HitMarkerTimer;
+
 protected:
 
 	/** Gameplay Initialization */
 	virtual void BeginPlay() override;
+
+	/** Gameplay cleanup */
+	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 
 	/** Initialize input bindings */
 	virtual void SetupInputComponent() override;
@@ -88,6 +130,12 @@ protected:
 	UFUNCTION()
 	void OnPawnDamaged(float LifePercent);
 
+	/** Hides the hit marker after its display duration expires. */
+	void HideHitMarker();
+
+	/** Grants a grenade launcher if this controller has enough score. */
+	void TryGrantGrenadeLauncherReward();
+
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
 
@@ -95,4 +143,18 @@ public:
 
 	/** Assigns a team ID to this player */
 	void SetTeam(uint8 Team);
+
+	/** Adds reward score for killing an NPC. */
+	void AddNPCKillScore();
+
+	/** Adds reward score for killing an opponent player. */
+	void AddPlayerKillScore();
+
+	/** Shows this client's hit marker. */
+	UFUNCTION(Client, Reliable)
+	void ClientShowHitMarker();
+
+	/** Shows the winning player/team message on this client */
+	UFUNCTION(Client, Reliable)
+	void ClientShowGoalWinner(uint8 WinningTeam, const FText& WinnerText);
 };

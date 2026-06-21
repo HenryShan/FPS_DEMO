@@ -11,6 +11,7 @@
 #include "GameFramework/DamageType.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/Controller.h"
+#include "ShooterPlayerController.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
@@ -162,8 +163,17 @@ void AShooterProjectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitCo
 
 			ApplyCharacterAcceleration(HitCharacter, HitDirection, CharacterAcceleration);
 
+			AController* InstigatorController = GetInstigator() ? GetInstigator()->GetController() : nullptr;
+
 			// apply damage to the character
-			UGameplayStatics::ApplyDamage(HitCharacter, HitDamage, GetInstigator()->GetController(), this, HitDamageType);
+			const float AppliedDamage = UGameplayStatics::ApplyDamage(HitCharacter, HitDamage, InstigatorController, this, HitDamageType);
+			if (AppliedDamage > 0.0f)
+			{
+				if (AShooterPlayerController* ShooterPlayerController = Cast<AShooterPlayerController>(InstigatorController))
+				{
+					ShooterPlayerController->ClientShowHitMarker();
+				}
+			}
 		}
 	}
 	else
