@@ -1,0 +1,186 @@
+[
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\FPS_DEMO.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\FPS_DEMOCameraManager.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\FPS_DEMOCharacter.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\FPS_DEMOGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\FPS_DEMOPlayerController.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Horror\\HorrorCharacter.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Horror\\HorrorGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Horror\\HorrorPlayerController.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Horror\\UI\\HorrorUI.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\AI\\EnvQueryContext_Target.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\AI\\ShooterAIController.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\AI\\ShooterNPC.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\AI\\ShooterNPCSpawner.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\AI\\ShooterStateTreeUtility.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\ShooterCharacter.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\ShooterGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\ShooterPlayerController.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\UI\\ShooterBulletCounterUI.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\UI\\ShooterUI.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\Weapons\\ShooterPickup.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\Weapons\\ShooterProjectile.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\Weapons\\ShooterWeapon.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\Source\\FPS_DEMO\\Variant_Shooter\\Weapons\\ShooterWeaponHolder.cpp",
+		"arguments": [
+			"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\shanz\\Documents\\Unreal Projects\\FPS_DEMO\\.vscode\\compileCommands_FPS_DEMO\\FPS_DEMO.0.rsp"
+		],
+		"directory": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Source"
+	}
+]
