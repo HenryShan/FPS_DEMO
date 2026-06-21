@@ -16,7 +16,9 @@
 #include "TimerManager.h"
 #include "ShooterPlayerController.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/DamageType.h"
 #include "InputCoreTypes.h"
+#include "Net/UnrealNetwork.h"
 
 AShooterCharacter::AShooterCharacter()
 {
@@ -43,7 +45,10 @@ void AShooterCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	// reset HP to max
-	CurrentHP = MaxHP;
+	if (HasAuthority())
+	{
+		CurrentHP = MaxHP;
+	}
 	UpdateHPText();
 
 	GetCharacterMovement()->MaxWalkSpeed = ShooterWalkSpeed;
@@ -114,8 +119,13 @@ void AShooterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 
 float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	if (!HasAuthority())
+	{
+		return 0.0f;
+	}
+
 	// ignore if already dead
-	if (CurrentHP <= 0.0f || (bImmuneToBulletDamage && Cast<AShooterProjectile>(DamageCauser)))
+	if (bIsDead || CurrentHP <= 0.0f || (bImmuneToBulletDamage && Cast<AShooterProjectile>(DamageCauser)))
 	{
 		return 0.0f;
 	}
@@ -134,6 +144,24 @@ float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& Dam
 	UpdateHPText();
 
 	return Damage;
+}
+
+void AShooterCharacter::FellOutOfWorld(const UDamageType& DmgType)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsDead)
+	{
+		return;
+	}
+
+	CurrentHP = 0.0f;
+	Die(nullptr);
+	OnDamaged.Broadcast(0.0f);
+	UpdateHPText();
 }
 
 void AShooterCharacter::DoAim(float Yaw, float Pitch)
@@ -177,8 +205,12 @@ void AShooterCharacter::DoStartSprint()
 	// only route inputs if the character is not dead
 	if (!IsDead())
 	{
-		bIsSprinting = true;
-		GetCharacterMovement()->MaxWalkSpeed = ShooterSprintSpeed;
+		SetSprintingInternal(true);
+
+		if (!HasAuthority())
+		{
+			ServerSetSprinting(true);
+		}
 	}
 }
 
@@ -187,30 +219,63 @@ void AShooterCharacter::DoEndSprint()
 	// only route inputs if the character is not dead
 	if (!IsDead())
 	{
-		bIsSprinting = false;
-		GetCharacterMovement()->MaxWalkSpeed = ShooterWalkSpeed;
+		SetSprintingInternal(false);
+
+		if (!HasAuthority())
+		{
+			ServerSetSprinting(false);
+		}
 	}
 }
 
 void AShooterCharacter::DoStartFiring()
 {
 	// fire the current weapon
-	if (CurrentWeapon && !IsDead())
+	if (!IsDead())
 	{
-		CurrentWeapon->StartFiring();
+		if (HasAuthority())
+		{
+			if (CurrentWeapon)
+			{
+				CurrentWeapon->StartFiring();
+			}
+		}
+		else
+		{
+			ServerStartFiring();
+		}
 	}
 }
 
 void AShooterCharacter::DoStopFiring()
 {
 	// stop firing the current weapon
-	if (CurrentWeapon && !IsDead())
+	if (HasAuthority())
 	{
-		CurrentWeapon->StopFiring();
+		if (CurrentWeapon)
+		{
+			CurrentWeapon->StopFiring();
+		}
+	}
+	else
+	{
+		ServerStopFiring();
 	}
 }
 
 void AShooterCharacter::DoSwitchWeapon()
+{
+	if (HasAuthority())
+	{
+		SwitchWeaponInternal();
+	}
+	else
+	{
+		ServerSwitchWeapon();
+	}
+}
+
+void AShooterCharacter::SwitchWeaponInternal()
 {
 	// ensure we have at least two weapons two switch between
 	if (OwnedWeapons.Num() > 1 && !IsDead())
@@ -356,6 +421,41 @@ AShooterWeapon* AShooterCharacter::FindWeaponOfType(TSubclassOf<AShooterWeapon> 
 
 }
 
+void AShooterCharacter::ServerStartFiring_Implementation()
+{
+	if (CurrentWeapon && !IsDead())
+	{
+		CurrentWeapon->StartFiring();
+	}
+}
+
+void AShooterCharacter::ServerStopFiring_Implementation()
+{
+	if (CurrentWeapon)
+	{
+		CurrentWeapon->StopFiring();
+	}
+}
+
+void AShooterCharacter::ServerSwitchWeapon_Implementation()
+{
+	SwitchWeaponInternal();
+}
+
+void AShooterCharacter::ServerSetSprinting_Implementation(bool bNewSprinting)
+{
+	if (!IsDead())
+	{
+		SetSprintingInternal(bNewSprinting);
+	}
+}
+
+void AShooterCharacter::SetSprintingInternal(bool bNewSprinting)
+{
+	bIsSprinting = bNewSprinting;
+	GetCharacterMovement()->MaxWalkSpeed = bIsSprinting ? ShooterSprintSpeed : ShooterWalkSpeed;
+}
+
 void AShooterCharacter::UpdateHPText()
 {
 	if (!HPTextComponent)
@@ -372,10 +472,37 @@ void AShooterCharacter::UpdateHPText()
 
 void AShooterCharacter::Die(AController* KillerController)
 {
+	if (bIsDead)
+	{
+		return;
+	}
+
+	bIsDead = true;
+	CurrentHP = 0.0f;
+	ForceNetUpdate();
+
 	// deactivate the weapon
 	if (IsValid(CurrentWeapon))
 	{
 		CurrentWeapon->DeactivateWeapon();
+	}
+
+	AwardPlayerDeathScore(KillerController);
+
+	// grant the death tag to the character
+	Tags.Add(DeathTag);
+
+	ApplyDeathPresentation();
+
+	// schedule character respawn
+	GetWorld()->GetTimerManager().SetTimer(RespawnTimer, this, &AShooterCharacter::OnRespawn, RespawnTime, false);
+}
+
+void AShooterCharacter::AwardPlayerDeathScore(AController* KillerController)
+{
+	if (!HasAuthority())
+	{
+		return;
 	}
 
 	if (AShooterPlayerController* KillerPlayerController = Cast<AShooterPlayerController>(KillerController))
@@ -383,12 +510,29 @@ void AShooterCharacter::Die(AController* KillerController)
 		if (KillerPlayerController != GetController())
 		{
 			KillerPlayerController->AddPlayerKillScore();
+			return;
 		}
 	}
 
-	// grant the death tag to the character
-	Tags.Add(DeathTag);
-		
+	AShooterPlayerController* VictimPlayerController = Cast<AShooterPlayerController>(GetController());
+	if (!VictimPlayerController || !GetWorld())
+	{
+		return;
+	}
+
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+	{
+		AShooterPlayerController* OtherPlayerController = Cast<AShooterPlayerController>(Iterator->Get());
+		if (OtherPlayerController && OtherPlayerController != VictimPlayerController)
+		{
+			OtherPlayerController->AddPlayerKillScore();
+			return;
+		}
+	}
+}
+
+void AShooterCharacter::ApplyDeathPresentation()
+{
 	// stop character movement
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();
@@ -405,9 +549,6 @@ void AShooterCharacter::Die(AController* KillerController)
 
 	// call the BP handler
 	BP_OnDeath();
-
-	// schedule character respawn
-	GetWorld()->GetTimerManager().SetTimer(RespawnTimer, this, &AShooterCharacter::OnRespawn, RespawnTime, false);
 }
 
 void AShooterCharacter::OnRespawn()
@@ -419,7 +560,17 @@ void AShooterCharacter::OnRespawn()
 bool AShooterCharacter::IsDead() const
 {
 	// the character is dead if their current HP drops to zero
-	return CurrentHP <= 0.0f;
+	return bIsDead || CurrentHP <= 0.0f;
+}
+
+void AShooterCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AShooterCharacter, MaxHP);
+	DOREPLIFETIME(AShooterCharacter, CurrentHP);
+	DOREPLIFETIME(AShooterCharacter, bIsDead);
+	DOREPLIFETIME(AShooterCharacter, TeamByte);
 }
 
 void AShooterCharacter::SetImmuneToBulletDamage(bool bImmune)
@@ -438,6 +589,7 @@ void AShooterCharacter::SetMaxHP(float NewMaxHP, bool bRefillCurrentHP)
 
 	if (bRefillCurrentHP)
 	{
+		bIsDead = false;
 		CurrentHP = MaxHP;
 		OnDamaged.Broadcast(1.0f);
 		UpdateHPText();
@@ -452,4 +604,29 @@ void AShooterCharacter::SetTeam(uint8 Team)
 uint8 AShooterCharacter::GetTeam() const
 {
 	return TeamByte;
+}
+
+void AShooterCharacter::OnRep_CurrentHP()
+{
+	UpdateHPText();
+
+	const float LifePercent = MaxHP > 0.0f ? FMath::Max(0.0f, CurrentHP / MaxHP) : 0.0f;
+	OnDamaged.Broadcast(LifePercent);
+}
+
+void AShooterCharacter::OnRep_TeamByte()
+{
+	UpdateHPText();
+}
+
+void AShooterCharacter::OnRep_IsDead()
+{
+	if (bIsDead)
+	{
+		ApplyDeathPresentation();
+	}
+	else
+	{
+		UpdateHPText();
+	}
 }

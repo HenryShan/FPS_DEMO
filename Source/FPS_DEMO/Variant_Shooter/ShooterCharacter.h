@@ -70,18 +70,23 @@ protected:
 	float MaxAimDistance = 10000.0f;
 
 	/** Max HP this character can have */
-	UPROPERTY(EditAnywhere, Category="Health")
+	UPROPERTY(EditAnywhere, Replicated, Category="Health")
 	float MaxHP = 500.0f;
 
 	/** Current HP remaining to this character */
+	UPROPERTY(ReplicatedUsing=OnRep_CurrentHP)
 	float CurrentHP = 0.0f;
+
+	/** If true, the server has finalized this character's death. Replicates death presentation to clients. */
+	UPROPERTY(ReplicatedUsing=OnRep_IsDead)
+	bool bIsDead = false;
 
 	/** If true, this character ignores damage caused by shooter projectiles */
 	UPROPERTY(EditAnywhere, Category="Health")
 	bool bImmuneToBulletDamage = false;
 
 	/** Team ID for this character*/
-	UPROPERTY(EditAnywhere, Category="Team")
+	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_TeamByte, Category="Team")
 	uint8 TeamByte = 0;
 
 	/** Actor tag to grant this character when it dies */
@@ -137,6 +142,12 @@ public:
 	/** Handle incoming damage */
 	virtual float TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
+	/** Handles KillZ/world-bound death through the same replicated death path as damage. */
+	virtual void FellOutOfWorld(const class UDamageType& DmgType) override;
+
+	/** Registers replicated properties. */
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 public:
 
 	/** Handles aim inputs from either controls or UI interfaces */
@@ -168,6 +179,30 @@ public:
 	/** Handles switch weapon input */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	void DoSwitchWeapon();
+
+protected:
+
+	/** Requests that the authoritative instance starts this character's weapon. */
+	UFUNCTION(Server, Reliable)
+	void ServerStartFiring();
+
+	/** Requests that the authoritative instance stops this character's weapon. */
+	UFUNCTION(Server, Reliable)
+	void ServerStopFiring();
+
+	/** Requests that the authoritative instance switches this character's weapon. */
+	UFUNCTION(Server, Reliable)
+	void ServerSwitchWeapon();
+
+	/** Requests that the authoritative instance updates this character's sprint state. */
+	UFUNCTION(Server, Reliable)
+	void ServerSetSprinting(bool bNewSprinting);
+
+	/** Switches to the next weapon on this instance. */
+	void SwitchWeaponInternal();
+
+	/** Applies sprint state and matching movement speed. */
+	void SetSprintingInternal(bool bNewSprinting);
 
 public:
 
@@ -213,12 +248,30 @@ protected:
 	/** Called when this character's HP is depleted */
 	void Die(AController* KillerController);
 
+	/** Awards player-kill score to the killer, or to the opposing player if no player killer is available. */
+	void AwardPlayerDeathScore(AController* KillerController);
+
+	/** Applies local visuals and controls for a finalized death. */
+	void ApplyDeathPresentation();
+
 	/** Called to allow Blueprint code to react to this character's death */
 	UFUNCTION(BlueprintImplementableEvent, Category="Shooter", meta = (DisplayName = "On Death"))
 	void BP_OnDeath();
 
 	/** Called from the respawn timer to destroy this character and force the PC to respawn */
 	void OnRespawn();
+
+	/** Updates visuals and HUD when HP changes over the network. */
+	UFUNCTION()
+	void OnRep_CurrentHP();
+
+	/** Updates visuals when team changes over the network. */
+	UFUNCTION()
+	void OnRep_TeamByte();
+
+	/** Updates client-side death presentation after the server finalizes death. */
+	UFUNCTION()
+	void OnRep_IsDead();
 
 public:
 

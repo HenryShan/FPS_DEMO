@@ -4,11 +4,11 @@
 #include "Variant_Shooter/ShooterGameMode.h"
 #include "FPS_DEMO.h"
 #include "ShooterGameOverMenu.h"
+#include "ShooterGameInstance.h"
 #include "ShooterModeMenu.h"
 #include "ShooterUI.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
-#include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "ShooterPlayerController.h"
 #include "ShooterNPC.h"
@@ -23,17 +23,89 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "Widgets/Layout/SBackgroundBlur.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Widgets/SWidget.h"
+#include "Widgets/SOverlay.h"
+#include "Styling/AppStyle.h"
+
+namespace
+{
+	constexpr int32 ShooterDirectIPPort = 7777;
+	constexpr int32 ShooterRequiredOnlinePlayers = 2;
+	const TCHAR* ShooterOnlineHostOption = TEXT("ShooterOnlineHost");
+}
 
 AShooterGameMode::AShooterGameMode()
 {
+}
+
+void AShooterGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	bool bStartAsOnlineHost = false;
+	if (UShooterGameInstance* ShooterGameInstance = GetGameInstance<UShooterGameInstance>())
+	{
+		bStartAsOnlineHost = ShooterGameInstance->ConsumePendingStartup() == EShooterPendingStartup::OnlineHost;
+	}
+	bStartAsOnlineHost |= UGameplayStatics::HasOption(Options, ShooterOnlineHostOption);
+
+	if (bStartAsOnlineHost || GetNetMode() == NM_DedicatedServer)
+	{
+		bDirectIPOnlineHost = true;
+		bWaitingForOnlineAttendee = true;
+		bStartPlayersAsSpectators = true;
+	}
 }
 
 void AShooterGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (bDirectIPOnlineHost)
+	{
+		if (GetNetMode() != NM_DedicatedServer)
+		{
+			GetGameInstance()->EnableListenServer(true, ShooterDirectIPPort);
+			ShowOnlineWaitingMessage();
+		}
+		TryStartOnlineGameIfReady();
+		return;
+	}
+
 	ShowStartupMenu();
+}
+
+void AShooterGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	if (bDirectIPOnlineHost)
+	{
+		AssignOnlineTeam(NewPlayer);
+	}
+
+	Super::PostLogin(NewPlayer);
+
+	TryStartOnlineGameIfReady();
+}
+
+void AShooterGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
+{
+	if (bWaitingForOnlineAttendee)
+	{
+		if (NewPlayer)
+		{
+			NewPlayer->SetIgnoreMoveInput(true);
+			NewPlayer->SetIgnoreLookInput(true);
+			NewPlayer->SetShowMouseCursor(true);
+		}
+		return;
+	}
+
+	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
 AActor* AShooterGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -88,6 +160,8 @@ void AShooterGameMode::ShowStartupMenu()
 	StartupMenuContent =
 		SNew(SShooterModeMenu)
 		.OnModeSelected(FOnShooterModeSelected::CreateUObject(this, &AShooterGameMode::HandleStartupModeSelected))
+		.OnOnlineHostSelected(FOnShooterOnlineHostSelected::CreateUObject(this, &AShooterGameMode::HandleOnlineHostSelected))
+		.OnOnlineJoinSelected(FOnShooterOnlineJoinSelected::CreateUObject(this, &AShooterGameMode::HandleOnlineJoinSelected))
 		.OnQuitSelected(FOnShooterQuitSelected::CreateUObject(this, &AShooterGameMode::HandleStartupQuitSelected));
 
 	StartupMenuWidget = StartupMenuContent;
@@ -104,21 +178,199 @@ void AShooterGameMode::ShowStartupMenu()
 
 void AShooterGameMode::HandleStartupModeSelected(EShooterGameStartupMode SelectedMode)
 {
-	if (SelectedMode == EShooterGameStartupMode::OnlinePlay)
+	DismissStartupMenu();
+	StartShooterGame(SelectedMode);
+}
+
+void AShooterGameMode::HandleOnlineHostSelected()
+{
+	if (UShooterGameInstance* ShooterGameInstance = GetGameInstance<UShooterGameInstance>())
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				3.0f,
-				FColor::Yellow,
-				TEXT("Online Play is not implemented yet."));
-		}
-		return;
+		ShooterGameInstance->SetPendingStartup(EShooterPendingStartup::OnlineHost);
 	}
 
 	DismissStartupMenu();
-	StartShooterGame(SelectedMode);
+
+	const FName CurrentLevelName = FName(*UGameplayStatics::GetCurrentLevelName(GetWorld(), true));
+	UGameplayStatics::OpenLevel(
+		GetWorld(),
+		CurrentLevelName,
+		true,
+		FString::Printf(TEXT("listen?%s=1?Port=%d"), ShooterOnlineHostOption, ShooterDirectIPPort));
+}
+
+void AShooterGameMode::ShowOnlineWaitingMessage()
+{
+	if (OnlineWaitingWidget.IsValid() || !GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+
+	if (APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+	{
+		PlayerController->SetShowMouseCursor(true);
+		PlayerController->SetIgnoreMoveInput(true);
+		PlayerController->SetIgnoreLookInput(true);
+
+		FInputModeUIOnly InputMode;
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PlayerController->SetInputMode(InputMode);
+	}
+
+	const FSlateFontInfo TitleFont = FCoreStyle::GetDefaultFontStyle("Bold", 34);
+	const FSlateFontInfo BodyFont = FCoreStyle::GetDefaultFontStyle("Regular", 17);
+	const FSlateColor TextColor(FLinearColor(0.92f, 0.94f, 0.96f, 1.0f));
+
+	OnlineWaitingWidget =
+		SNew(SOverlay)
+
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Fill)
+		.VAlign(VAlign_Fill)
+		[
+			SNew(SBackgroundBlur)
+			.BlurStrength(14.0f)
+			.BlurRadius(8)
+			[
+				SNew(SBorder)
+				.BorderImage(FAppStyle::GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.02f, 0.025f, 0.03f, 0.62f))
+				.Padding(0.0f)
+			]
+		]
+
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBorder)
+			.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
+			.BorderBackgroundColor(FLinearColor(0.05f, 0.06f, 0.07f, 0.95f))
+			.Padding(FMargin(44.0f, 34.0f))
+			[
+				SNew(SBox)
+				.WidthOverride(560.0f)
+				[
+					SNew(SVerticalBox)
+
+					+ SVerticalBox::Slot()
+					.AutoHeight()
+					.HAlign(HAlign_Center)
+					.Padding(0.0f, 0.0f, 0.0f, 16.0f)
+					[
+						SNew(STextBlock)
+						.Font(TitleFont)
+						.ColorAndOpacity(TextColor)
+						.Justification(ETextJustify::Center)
+						.Text(NSLOCTEXT("Shooter", "ShooterWaitingForPlayerTitle", "Waiting for Player 2"))
+					]
+
+					+ SVerticalBox::Slot()
+					.AutoHeight()
+					.HAlign(HAlign_Center)
+					[
+						SNew(STextBlock)
+						.Font(BodyFont)
+						.ColorAndOpacity(TextColor)
+						.Justification(ETextJustify::Center)
+						.AutoWrapText(true)
+						.Text(FText::Format(
+							NSLOCTEXT("Shooter", "ShooterWaitingForPlayerBody", "Host is listening on port {0}. The match will start when another player joins."),
+							FText::AsNumber(ShooterDirectIPPort)))
+					]
+				]
+			]
+		];
+
+	GEngine->GameViewport->AddViewportWidgetContent(OnlineWaitingWidget.ToSharedRef(), 100);
+}
+
+void AShooterGameMode::DismissOnlineWaitingMessage()
+{
+	if (GEngine && GEngine->GameViewport && OnlineWaitingWidget.IsValid())
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(OnlineWaitingWidget.ToSharedRef());
+	}
+	OnlineWaitingWidget.Reset();
+}
+
+void AShooterGameMode::TryStartOnlineGameIfReady()
+{
+	if (!bDirectIPOnlineHost || !bWaitingForOnlineAttendee || bShooterGameStarted || !GetWorld())
+	{
+		return;
+	}
+
+	int32 OnlinePlayerCount = 0;
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+	{
+		if (Iterator->Get())
+		{
+			++OnlinePlayerCount;
+		}
+	}
+
+	if (OnlinePlayerCount < ShooterRequiredOnlinePlayers)
+	{
+		return;
+	}
+
+	bWaitingForOnlineAttendee = false;
+	bStartPlayersAsSpectators = false;
+	DismissOnlineWaitingMessage();
+
+	CurrentPlayerStartAssignment = 0;
+	StartShooterGame(EShooterGameStartupMode::OnlinePlay);
+
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+	{
+		APlayerController* PlayerController = Iterator->Get();
+		if (!PlayerController)
+		{
+			continue;
+		}
+
+		PlayerController->SetIgnoreMoveInput(false);
+		PlayerController->SetIgnoreLookInput(false);
+		PlayerController->SetShowMouseCursor(false);
+
+		if (PlayerController->IsLocalPlayerController())
+		{
+			PlayerController->SetInputMode(FInputModeGameOnly());
+		}
+
+		if (!PlayerController->GetPawn())
+		{
+			RestartPlayer(PlayerController);
+		}
+	}
+
+	UE_LOG(LogFPS_DEMO, Log, TEXT("Direct-IP online game started with %d players."), OnlinePlayerCount);
+}
+
+void AShooterGameMode::HandleOnlineJoinSelected(const FString& JoinAddress)
+{
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (!PlayerController)
+	{
+		return;
+	}
+
+	FString SanitizedAddress = JoinAddress.TrimStartAndEnd();
+	if (SanitizedAddress.IsEmpty())
+	{
+		SanitizedAddress = TEXT("127.0.0.1:7777");
+	}
+
+	if (!SanitizedAddress.Contains(TEXT(":")))
+	{
+		SanitizedAddress += FString::Printf(TEXT(":%d"), ShooterDirectIPPort);
+	}
+
+	DismissStartupMenu();
+
+	UE_LOG(LogFPS_DEMO, Log, TEXT("Joining direct-IP shooter host at %s."), *SanitizedAddress);
+	PlayerController->ClientTravel(SanitizedAddress, TRAVEL_Absolute);
 }
 
 void AShooterGameMode::HandleStartupQuitSelected()
@@ -198,7 +450,18 @@ void AShooterGameMode::StartShooterGame(EShooterGameStartupMode SelectedMode)
 
 	bShooterGameStarted = true;
 	bSpawnTrainingTarget = SelectedMode == EShooterGameStartupMode::ShootingRange;
-	NumberOfLocalPlayers = SelectedMode == EShooterGameStartupMode::OnlinePlay ? 2 : 1;
+	NumberOfLocalPlayers = 1;
+
+	if (SelectedMode == EShooterGameStartupMode::OnlinePlay)
+	{
+		bDirectIPOnlineHost = true;
+		NextOnlineTeamAssignment = 0;
+
+		for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+		{
+			AssignOnlineTeam(Iterator->Get());
+		}
+	}
 
 	// create the UI
 	if ((ShooterUI = CreateWidget<UShooterUI>(UGameplayStatics::GetPlayerController(GetWorld(), 0), ShooterUIClass)))
@@ -228,6 +491,15 @@ void AShooterGameMode::StartShooterGame(EShooterGameStartupMode SelectedMode)
 			&AShooterGameMode::RegisterGoalActors,
 			0.5f,
 			true);
+	}
+}
+
+void AShooterGameMode::AssignOnlineTeam(APlayerController* PlayerController)
+{
+	if (AShooterPlayerController* ShooterPlayerController = Cast<AShooterPlayerController>(PlayerController))
+	{
+		ShooterPlayerController->SetTeam(static_cast<uint8>(NextOnlineTeamAssignment % 2));
+		++NextOnlineTeamAssignment;
 	}
 }
 
@@ -267,6 +539,14 @@ void AShooterGameMode::AddTeamScore(uint8 TeamByte, int32 ScoreDelta)
 	if (ShooterUI)
 	{
 		ShooterUI->BP_UpdateScore(TeamByte, Score);
+	}
+
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+	{
+		if (AShooterPlayerController* ShooterPlayerController = Cast<AShooterPlayerController>(Iterator->Get()))
+		{
+			ShooterPlayerController->ClientUpdateTeamScore(TeamByte, Score);
+		}
 	}
 }
 

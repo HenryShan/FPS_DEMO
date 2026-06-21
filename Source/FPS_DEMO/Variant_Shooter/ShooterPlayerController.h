@@ -10,7 +10,9 @@ class UInputMappingContext;
 class AShooterCharacter;
 class AShooterWeapon;
 class UShooterBulletCounterUI;
+class UShooterUI;
 class SShooterHitMarker;
+class SShooterGameOverMenu;
 
 /**
  *  Simple PlayerController for a first person shooter game
@@ -52,6 +54,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Shooter|UI")
 	TSubclassOf<UShooterBulletCounterUI> BulletCounterUIClass;
 
+	/** Type of score/gameplay UI widget to spawn on this client */
+	UPROPERTY(EditAnywhere, Category="Shooter|UI")
+	TSubclassOf<UShooterUI> ShooterUIClass;
+
 	/** Tag to grant the possessed pawn to flag it as the player */
 	UPROPERTY(EditAnywhere, Category="Shooter|Player")
 	FName PlayerPawnTag = FName("Player");
@@ -59,6 +65,10 @@ protected:
 	/** Pointer to the bullet counter UI widget */
 	UPROPERTY()
 	TObjectPtr<UShooterBulletCounterUI> BulletCounterUI;
+
+	/** Pointer to this client's score/gameplay UI widget */
+	UPROPERTY()
+	TObjectPtr<UShooterUI> ShooterUI;
 
 	/** Team ID for this player */
 	uint8 TeamByte = 0;
@@ -73,7 +83,7 @@ protected:
 
 	/** Score needed to receive a grenade launcher */
 	UPROPERTY(EditAnywhere, Category="Shooter|Score", meta = (ClampMin = 1))
-	int32 GrenadeLauncherScoreCost = 100;
+	int32 GrenadeLauncherScoreCost = 50;
 
 	/** Score awarded to a player when they kill an NPC */
 	UPROPERTY(EditAnywhere, Category="Shooter|Score", meta = (ClampMin = 0))
@@ -104,7 +114,16 @@ protected:
 	/** Timer used to hide the hit marker */
 	FTimerHandle HitMarkerTimer;
 
+	/** Full-screen Slate game-over menu shown on this client. */
+	TSharedPtr<SWidget> GameOverMenuWidget;
+
+	/** Strong reference to the game-over content while it is on-screen. */
+	TSharedPtr<SShooterGameOverMenu> GameOverMenuContent;
+
 protected:
+
+	/** Object initialization */
+	virtual void PostInitProperties() override;
 
 	/** Gameplay Initialization */
 	virtual void BeginPlay() override;
@@ -117,6 +136,9 @@ protected:
 
 	/** Pawn initialization */
 	virtual void OnPossess(APawn* InPawn) override;
+
+	/** Client-side notification that possession has been acknowledged. */
+	virtual void AcknowledgePossession(APawn* InPawn) override;
 
 	/** Called if the possessed pawn is destroyed */
 	UFUNCTION()
@@ -132,6 +154,18 @@ protected:
 
 	/** Hides the hit marker after its display duration expires. */
 	void HideHitMarker();
+
+	/** Shows a local game-over overlay with a return-to-menu action. */
+	void ShowLocalGameOverMenu(const FText& WinnerText);
+
+	/** Handles this client pressing the return-to-menu button. */
+	void HandleReturnToMenuSelected();
+
+	/** Binds local HUD delegates for a possessed shooter character. */
+	void BindShooterCharacterHUD(AShooterCharacter* ShooterCharacter);
+
+	/** Creates this controller's local score/gameplay UI if a class is configured. */
+	void EnsureShooterUI();
 
 	/** Grants a grenade launcher if this controller has enough score. */
 	void TryGrantGrenadeLauncherReward();
@@ -153,6 +187,18 @@ public:
 	/** Shows this client's hit marker. */
 	UFUNCTION(Client, Reliable)
 	void ClientShowHitMarker();
+
+	/** Updates this client's bullet counter from the authoritative weapon state. */
+	UFUNCTION(Client, Reliable)
+	void ClientUpdateBulletCounter(int32 MagazineSize, int32 Bullets);
+
+	/** Updates this client's damage indicator from authoritative HP state. */
+	UFUNCTION(Client, Reliable)
+	void ClientNotifyPawnDamaged(float LifePercent);
+
+	/** Updates this client's score display. */
+	UFUNCTION(Client, Reliable)
+	void ClientUpdateTeamScore(uint8 UpdatedTeamByte, int32 Score);
 
 	/** Shows the winning player/team message on this client */
 	UFUNCTION(Client, Reliable)

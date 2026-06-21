@@ -34,11 +34,20 @@ AShooterNPCSpawner::AShooterNPCSpawner()
 void AShooterNPCSpawner::BeginPlay()
 {
 	Super::BeginPlay();
-	StartSpawning();
+
+	if (HasAuthority())
+	{
+		StartSpawning();
+	}
 }
 
 void AShooterNPCSpawner::StartSpawning()
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (bHasStartedSpawning)
 	{
 		return;
@@ -74,6 +83,11 @@ void AShooterNPCSpawner::EndPlay(EEndPlayReason::Type EndPlayReason)
 
 void AShooterNPCSpawner::SpawnNPC()
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (ActiveSpawnCount <= 0)
 	{
 		return;
@@ -106,6 +120,11 @@ void AShooterNPCSpawner::SpawnNPC()
 
 void AShooterNPCSpawner::OnNPCDied()
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	++ActiveSpawnCount;
 
 	// schedule the next NPC spawn

@@ -28,7 +28,7 @@ public:
 	AShooterNPC();
 
 	/** Current HP for this character. It dies if it reaches zero through damage */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Damage")
+	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_CurrentHP, BlueprintReadOnly, Category="Damage")
 	float CurrentHP = 100.0f;
 
 	/** Displays current HP above this NPC's head */
@@ -46,7 +46,7 @@ protected:
 	float DeferredDestructionTime = 5.0f;
 
 	/** Team byte for this character */
-	UPROPERTY(EditAnywhere, Category="Team")
+	UPROPERTY(EditAnywhere, Replicated, Category="Team")
 	uint8 TeamByte = 1;
 
 	/** Actor tag to grant this character when it dies */
@@ -96,6 +96,7 @@ protected:
 	bool bIsShooting = false;
 
 	/** If true, this character has already died */
+	UPROPERTY(ReplicatedUsing=OnRep_IsDead)
 	bool bIsDead = false;
 
 	/** Deferred destruction on death timer */
@@ -118,6 +119,9 @@ public:
 
 	/** Handle incoming damage */
 	virtual float TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	/** Registers replicated properties. */
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
 
@@ -162,6 +166,14 @@ protected:
 
 	/** Updates the world-space HP text over the NPC. */
 	void UpdateHPText();
+
+	/** Updates client visuals after HP changes. */
+	UFUNCTION()
+	void OnRep_CurrentHP();
+
+	/** Updates client visuals after death state changes. */
+	UFUNCTION()
+	void OnRep_IsDead();
 
 public:
 

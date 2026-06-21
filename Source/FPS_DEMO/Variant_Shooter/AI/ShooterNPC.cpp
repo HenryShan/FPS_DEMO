@@ -12,9 +12,12 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "TimerManager.h"
+#include "Net/UnrealNetwork.h"
 
 AShooterNPC::AShooterNPC()
 {
+	bReplicates = true;
+
 	HPTextComponent = CreateDefaultSubobject<UTextRenderComponent>(TEXT("HP Text"));
 	HPTextComponent->SetupAttachment(RootComponent);
 	HPTextComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
@@ -54,6 +57,11 @@ void AShooterNPC::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 float AShooterNPC::TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	if (!HasAuthority())
+	{
+		return 0.0f;
+	}
+
 	// ignore if already dead
 	if (bIsDead)
 	{
@@ -250,6 +258,15 @@ void AShooterNPC::SetHealth(float NewHealth)
 	UpdateHPText();
 }
 
+void AShooterNPC::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AShooterNPC, CurrentHP);
+	DOREPLIFETIME(AShooterNPC, TeamByte);
+	DOREPLIFETIME(AShooterNPC, bIsDead);
+}
+
 void AShooterNPC::SetTeam(uint8 Team)
 {
 	TeamByte = Team;
@@ -258,6 +275,16 @@ void AShooterNPC::SetTeam(uint8 Team)
 void AShooterNPC::SetSpawnWeaponOnBeginPlay(bool bInSpawnWeaponOnBeginPlay)
 {
 	bSpawnWeaponOnBeginPlay = bInSpawnWeaponOnBeginPlay;
+}
+
+void AShooterNPC::OnRep_CurrentHP()
+{
+	UpdateHPText();
+}
+
+void AShooterNPC::OnRep_IsDead()
+{
+	UpdateHPText();
 }
 
 void AShooterNPC::UpdateHPText()

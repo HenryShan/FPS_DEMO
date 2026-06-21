@@ -40,12 +40,24 @@ void AShooterWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
+	AActor* OwnerActor = GetOwner();
+	if (!OwnerActor)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Shooter weapon '%s' has no owner on BeginPlay."), *GetName());
+		return;
+	}
+
 	// subscribe to the owner's destroyed delegate
-	GetOwner()->OnDestroyed.AddDynamic(this, &AShooterWeapon::OnOwnerDestroyed);
+	OwnerActor->OnDestroyed.AddDynamic(this, &AShooterWeapon::OnOwnerDestroyed);
 
 	// cast the weapon owner
-	WeaponOwner = Cast<IShooterWeaponHolder>(GetOwner());
-	PawnOwner = Cast<APawn>(GetOwner());
+	WeaponOwner = Cast<IShooterWeaponHolder>(OwnerActor);
+	PawnOwner = Cast<APawn>(OwnerActor);
+	if (!WeaponOwner)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Shooter weapon '%s' owner does not implement ShooterWeaponHolder."), *GetName());
+		return;
+	}
 
 	// fill the first ammo clip
 	CurrentBullets = MagazineSize;

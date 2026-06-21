@@ -19,6 +19,8 @@ void UShooterDamageableStaticMeshComponent::BeginPlay()
 
 	if (AActor* Owner = GetOwner())
 	{
+		Owner->SetReplicates(true);
+		Owner->SetReplicateMovement(true);
 		Owner->OnTakeAnyDamage.AddDynamic(this, &UShooterDamageableStaticMeshComponent::HandleTakeAnyDamage);
 	}
 }
@@ -82,6 +84,11 @@ void UShooterDamageableStaticMeshComponent::HandleTakeAnyDamage(AActor* DamagedA
 
 void UShooterDamageableStaticMeshComponent::ApplyShootingDamage(float Damage, AActor* DamageCauser)
 {
+	if (!GetOwner() || !GetOwner()->HasAuthority())
+	{
+		return;
+	}
+
 	if (!bCanReceiveShootingDamage || Damage <= 0.0f || !Cast<AShooterProjectile>(DamageCauser))
 	{
 		return;

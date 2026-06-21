@@ -111,6 +111,18 @@ protected:
 	/** True after a mode has been selected and shooter gameplay has started. */
 	bool bShooterGameStarted = false;
 
+	/** True while this instance is hosting direct-IP online play. */
+	bool bDirectIPOnlineHost = false;
+
+	/** True while a direct-IP host is waiting for the second player before starting gameplay. */
+	bool bWaitingForOnlineAttendee = false;
+
+	/** Next team index assigned to a connecting direct-IP player. */
+	int32 NextOnlineTeamAssignment = 0;
+
+	/** Full-screen Slate message shown to the host while waiting for player 2. */
+	TSharedPtr<SWidget> OnlineWaitingWidget;
+
 protected:
 
 	/** Determines how many local players should be spawned on game start */
@@ -123,7 +135,16 @@ protected:
 protected:
 
 	/** Gameplay initialization */
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+
+	/** Gameplay begin */
 	virtual void BeginPlay() override;
+
+	/** Assigns server-side state after a player connects. */
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+
+	/** Starts players unless the online host is waiting for the second player. */
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
 	/** Assigns a PlayerStart to a specific player */
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
@@ -150,6 +171,21 @@ protected:
 	/** Handles a mode selected from the startup menu. */
 	void HandleStartupModeSelected(EShooterGameStartupMode SelectedMode);
 
+	/** Starts this machine as the direct-IP listen server. */
+	void HandleOnlineHostSelected();
+
+	/** Shows the direct-IP host waiting overlay. */
+	void ShowOnlineWaitingMessage();
+
+	/** Removes the direct-IP host waiting overlay. */
+	void DismissOnlineWaitingMessage();
+
+	/** Starts online gameplay once the attendee has finished joining. */
+	void TryStartOnlineGameIfReady();
+
+	/** Connects this process to a direct-IP listen server. */
+	void HandleOnlineJoinSelected(const FString& JoinAddress);
+
 	/** Handles quitting from the startup menu. */
 	void HandleStartupQuitSelected();
 
@@ -164,6 +200,9 @@ protected:
 
 	/** Starts the actual shooter game after the menu has selected a mode. */
 	void StartShooterGame(EShooterGameStartupMode SelectedMode);
+
+	/** Assigns a two-player online team to this controller. */
+	void AssignOnlineTeam(APlayerController* PlayerController);
 
 	/** Starts any level-placed NPC spawners that are enabled for the selected mode. */
 	void StartNPCSpawners();
