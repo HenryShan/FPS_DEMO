@@ -71,9 +71,11 @@ protected:
 	FName PlayerTag = FName("Player");
 
 	/** List of weapons picked up by the character */
-	TArray<AShooterWeapon*> OwnedWeapons;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AShooterWeapon>> OwnedWeapons;
 
 	/** Weapon currently equipped and ready to shoot with */
+	UPROPERTY(Transient)
 	TObjectPtr<AShooterWeapon> CurrentWeapon;
 
 	UPROPERTY(EditAnywhere, Category ="Destruction", meta = (ClampMin = 0, ClampMax = 10, Units = "s"))

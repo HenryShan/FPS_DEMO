@@ -35,7 +35,7 @@ protected:
 	bool bRecovering = false;
 
 	/** Default walk speed when not sprinting or recovering */
-	UPROPERTY(EditAnywhere, Category="Walk")
+	UPROPERTY(EditAnywhere, Category="Walk", meta = (ClampMin = 0, Units = "cm/s"))
 	float WalkSpeed = 250.0f;
 
 	/** Time interval for sprinting stamina ticks */
@@ -50,11 +50,11 @@ protected:
 	float SprintTime = 3.0f;
 
 	/** Walk speed while sprinting */
-	UPROPERTY(EditAnywhere, Category="Sprint", meta = (ClampMin = 0, ClampMax = 10, Units = "cm/s"))
+	UPROPERTY(EditAnywhere, Category="Sprint", meta = (ClampMin = 0, Units = "cm/s"))
 	float SprintSpeed = 600.0f;
 
 	/** Walk speed while recovering stamina */
-	UPROPERTY(EditAnywhere, Category="Recovery", meta = (ClampMin = 0, ClampMax = 10, Units = "cm/s"))
+	UPROPERTY(EditAnywhere, Category="Recovery", meta = (ClampMin = 0, Units = "cm/s"))
 	float RecoveringWalkSpeed = 150.0f;
 
 	/** Time it takes for the sprint meter to recover */
